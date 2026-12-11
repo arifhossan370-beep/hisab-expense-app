@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>হিসাব — আয় ব্যয় ব্যবস্থাপনা</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef2f0; --surface:#ffffff; --surface2:#f4f7f5; --ink:#12211b; --muted:#68776f;
+    --line:#e2eae5; --brand:#0a6b4f; --brand2:#0d8a66; --brand-soft:#e3f2ec;
+    --income:#0a8a5f; --expense:#d64545; --transfer:#7c5cd6; --warn:#e08a00;
+    --shadow:0 10px 30px rgba(10,60,45,.10); --shadow-sm:0 2px 10px rgba(10,60,45,.07);
+    --nav-h:68px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1210; --surface:#161e1a; --surface2:#1c2621; --ink:#e9f2ed; --muted:#93a69b;
+      --line:#26332c; --brand:#17a97c; --brand2:#1cc08d; --brand-soft:#14342a;
+      --income:#2fbf8f; --expense:#f07171; --transfer:#a78bfa; --warn:#f5b04c;
+      --shadow:0 10px 30px rgba(0,0,0,.45); --shadow-sm:0 2px 10px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none;min-height:36px}
+  input,select,textarea{min-height:44px}
+  .app{max-width:520px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;
+       padding-bottom:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px)}
+  @media(min-width:560px){ .app{box-shadow:0 0 0 1px var(--line), var(--shadow)} }
+
+  /* ---------- header ---------- */
+  header.top{padding:20px 20px 6px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .hello small{display:block;color:var(--muted);font-size:13.5px}
+  .hello h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.2px}
+  .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);
+            display:grid;place-items:center;flex:none}
+  .icon-btn svg{width:21px;height:21px;stroke:var(--ink)}
+  main{padding:8px 16px 0}
+  .view{display:none}
+  .view.active{display:block;animation:fade .22s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){ .view.active{animation:none} *{transition:none!important} }
+
+  /* ---------- balance card ---------- */
+  .balance-card{
+    margin-top:10px;border-radius:26px;padding:22px 22px 18px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#06402f 0%,#0a6b4f 55%,#0d8a66 100%);
+    box-shadow:0 18px 36px rgba(6,64,47,.32);
+  }
+  .balance-card::before,.balance-card::after{content:"";position:absolute;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.16)}
+  .balance-card::before{width:230px;height:230px;right:-90px;top:-120px}
+  .balance-card::after{width:150px;height:150px;right:-30px;top:-70px;border-color:rgba(255,255,255,.10)}
+  .balance-card .lbl{font-size:14px;color:rgba(255,255,255,.82);position:relative;z-index:1}
+  .balance-card .amt{font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1.15;position:relative;z-index:1;
+                     font-variant-numeric:tabular-nums;word-break:break-all}
+  .month-nav{display:flex;align-items:center;gap:6px;position:relative;z-index:1;margin-top:2px}
+  .month-nav button{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;
+                    display:grid;place-items:center;font-size:18px;line-height:1}
+  .month-nav .mname{font-weight:600;font-size:15.5px;min-width:118px;text-align:center}
+  .bc-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;position:relative;z-index:1}
+  .bc-stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+  .bc-stat small{display:flex;align-items:center;gap:5px;color:rgba(255,255,255,.85);font-size:12.5px}
+  .bc-stat b{display:block;font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.in{background:#4be3ae}.dot.out{background:#ffb3b3}.dot.save{background:#ffd97a}
+
+  /* ---------- sections / cards ---------- */
+  .sec-head{display:flex;align-items:center;justify-content:space-between;margin:24px 4px 12px}
+  .sec-head h2{margin:0;font-size:17.5px;font-weight:700}
+  .sec-head .link{color:var(--brand);font-weight:600;font-size:14px;padding:6px 4px;min-height:36px}
+  .card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow-sm);padding:6px 16px}
+  .hint{color:var(--muted);font-size:13px;margin:8px 4px 0}
+
+  /* wallets */
+  .wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+  .wallet{background:var(--surface);border-radius:20px;box-shadow:var(--shadow-sm);padding:14px 12px;text-align:left;
+          min-height:104px;display:flex;flex-direction:column;gap:2px;transition:transform .15s}
+  .wallet:active{transform:scale(.97)}
+  .wallet .wic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;
+               font-size:16px;margin-bottom:6px}
+  .wallet .wname{font-size:13.5px;color:var(--muted);font-weight:500}
+  .wallet .wamt{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+  .wallet .wamt.neg{color:var(--expense)}
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .quick button{border-radius:18px;padding:14px;font-weight:700;font-size:15.5px;min-height:52px;
+                display:flex;align-items:center;justify-content:center;gap:8px}
+  .quick .q-in{background:var(--brand-soft);color:var(--brand)}
+  .quick .q-tr{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+
+  /* transactions */
+  .tx{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 2px;min-height:64px}
+  .tx + .tx{border-top:1px solid var(--line)}
+  .tx .tic{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;
+           font-weight:700;font-size:17px}
+  .tx .tmid{flex:1;min-width:0}
+  .tx .ttitle{font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .tsub{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .tamt{font-weight:700;font-size:15.5px;font-variant-numeric:tabular-nums;text-align:right;flex:none}
+  .tamt.in{color:var(--income)} .tamt.out{color:var(--expense)} .tamt.tr{color:var(--transfer)}
+  .day-head{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 8px}
+  .day-head b{font-size:14.5px}
+  .day-head span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .empty{text-align:center;padding:38px 22px;color:var(--muted)}
+  .empty .eic{width:72px;height:72px;margin:0 auto 14px;border-radius:24px;background:var(--brand-soft);
+              display:grid;place-items:center}
+  .empty .eic svg{width:34px;height:34px;stroke:var(--brand)}
+  .empty h3{margin:0 0 4px;color:var(--ink);font-size:17px}
+  .empty p{margin:0 0 16px;font-size:14.5px}
+  .btn-primary{background:var(--brand);color:#fff;font-weight:700;border-radius:16px;padding:13px 22px;min-height:50px;
+               font-size:15.5px;box-shadow:0 10px 22px rgba(10,107,79,.28)}
+  .btn-primary:active{transform:scale(.98)}
+  .btn-ghost{background:var(--surface2);color:var(--ink);font-weight:600;border-radius:16px;padding:13px 20px;min-height:50px}
+  .btn-danger{background:#fdecec;color:#c62828;font-weight:700;border-radius:16px;padding:13px 20px;min-height:50px}
+  @media (prefers-color-scheme: dark){ .btn-danger{background:#3a1d1d;color:#f28b8b} }
+
+  /* search & filters */
+  .searchbar{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;
+             padding:4px 14px;box-shadow:var(--shadow-sm);margin-top:12px}
+  .searchbar svg{width:20px;height:20px;stroke:var(--muted);flex:none}
+  .searchbar input{flex:1;border:0;outline:0;background:none;font-size:15.5px;min-width:0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{padding:8px 16px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow-sm);
+        font-weight:600;font-size:14px;min-height:38px;color:var(--muted)}
+  .chip.on{background:var(--brand);color:#fff}
+  .filter-row{display:flex;gap:10px;margin-top:12px}
+  .filter-row select{flex:1;border:0;border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);
+                     padding:10px 12px;font-weight:600;font-size:14.5px;min-width:0}
+
+  /* budget */
+  .budget-summary{background:var(--surface);border-radius:22px;box-shadow:var(--shadow-sm);padding:18px;margin-top:14px}
+  .budget-summary .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .budget-summary .big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;border-radius:99px;background:var(--brand2);transition:width .35s ease}
+  .bar i.warn{background:var(--warn)} .bar i.over{background:var(--expense)}
+  .budget-item{width:100%;text-align:left;padding:14px 2px;display:block}
+  .budget-item + .budget-item{border-top:1px solid var(--line)}
+  .budget-item .brow{display:flex;align-items:center;gap:12px}
+  .budget-item .tic{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:700}
+  .budget-item .bmid{flex:1;min-width:0}
+  .budget-item .bname{font-weight:600;font-size:15.5px}
+  .budget-item .bsub{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .budget-item .bamt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .budget-item .bamt small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+  .over-txt{color:var(--expense)!important}
+
+  /* report */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stat{background:var(--surface);border-radius:20px;box-shadow:var(--shadow-sm);padding:16px}
+  .stat small{color:var(--muted);font-size:13px;display:block}
+  .stat b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+  .chart{display:flex;align-items:flex-end;gap:8px;height:150px;padding:18px 6px 0}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .chart .bars{display:flex;align-items:flex-end;gap:3px;height:104px}
+  .chart .bars i{width:13px;border-radius:5px 5px 2px 2px;display:block;min-height:3px}
+  .chart .bars .bi{background:var(--income)} .chart .bars .bo{background:var(--expense);opacity:.85}
+  .chart .clab{font-size:12px;color:var(--muted);font-weight:600}
+  .legend{display:flex;gap:18px;justify-content:center;padding:10px 0 14px;font-size:13px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .cat-row{display:flex;align-items:center;gap:12px;padding:12px 2px}
+  .cat-row + .cat-row{border-top:1px solid var(--line)}
+  .cat-row .tic{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:700}
+  .cat-row .cmid{flex:1;min-width:0}
+  .cat-row .cname{font-weight:600;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+  .cat-row .cname span:last-child{font-variant-numeric:tabular-nums}
+  .cat-row .bar{height:7px;margin-top:6px}
+  .data-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .data-actions button{border-radius:18px;padding:16px 12px;font-weight:700;font-size:15px;min-height:56px;
+                       background:var(--surface);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;
+                       align-items:center;gap:4px}
+  .data-actions small{color:var(--muted);font-weight:500;font-size:12.5px}
+  .danger-zone{margin-top:26px;text-align:center}
+  .danger-zone button{color:var(--expense);font-weight:600;padding:10px 16px;min-height:44px}
+
+  /* bottom nav */
+  nav.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;z-index:40;
+    background:color-mix(in srgb, var(--surface) 92%, transparent);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  nav.bottom .inner{display:grid;grid-template-columns:1fr 1fr 64px 1fr 1fr;align-items:end}
+  .nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);
+           font-size:12px;font-weight:600;padding:6px 2px;min-height:52px;border-radius:14px}
+  .nav-btn svg{width:23px;height:23px;stroke:currentColor}
+  .nav-btn.on{color:var(--brand)}
+  .fab{width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,var(--brand2),var(--brand));
+       color:#fff;font-size:30px;font-weight:300;line-height:1;justify-self:center;margin-top:-26px;
+       box-shadow:0 14px 28px rgba(10,107,79,.38);display:grid;place-items:center}
+  .fab:active{transform:scale(.94)}
+
+  /* sheet / modal */
+  .overlay{position:fixed;inset:0;background:rgba(8,20,15,.52);z-index:60;display:none;
+           align-items:flex-end;justify-content:center}
+  .overlay.open{display:flex}
+  .sheet{background:var(--surface);width:100%;max-width:520px;border-radius:28px 28px 0 0;
+         max-height:92dvh;overflow-y:auto;padding:12px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+         animation:up .26s cubic-bezier(.32,.9,.35,1)}
+  @media(min-width:560px){ .overlay{align-items:center;padding:20px} .sheet{border-radius:28px} }
+  @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .grab{width:44px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 14px}
+  .sheet h2{margin:0 0 16px;font-size:19px;font-weight:700}
+  .seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--surface2);
+       border-radius:16px;padding:4px;margin-bottom:18px}
+  .seg button{border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;color:var(--muted);min-height:46px}
+  .seg button.on-expense{background:var(--expense);color:#fff}
+  .seg button.on-income{background:var(--income);color:#fff}
+  .seg button.on-transfer{background:var(--transfer);color:#fff}
+  .amount-wrap{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 0 16px}
+  .amount-wrap .cur{font-size:30px;font-weight:700;color:var(--muted)}
+  .amount-wrap input{border:0;outline:0;background:none;font-size:42px;font-weight:700;text-align:center;
+                     width:min(260px,70vw);font-variant-numeric:tabular-nums;padding:0}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-weight:600;font-size:14px;margin-bottom:8px;color:var(--muted)}
+  .field input[type="text"],.field input[type="date"],.field input[type="number"]{
+    width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface2);
+    font-size:15.5px;outline:0}
+  .field input:focus{border-color:var(--brand)}
+  .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+  .pick{border:1.5px solid var(--line);border-radius:16px;padding:11px 6px;text-align:center;
+        font-size:13.5px;font-weight:600;color:var(--muted);min-height:64px;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:var(--surface)}
+  .pick .pic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .pick.on{border-color:var(--brand);color:var(--ink);background:var(--brand-soft)}
+  .pick-row{display:flex;gap:8px;flex-wrap:wrap}
+  .pick-row .pick{flex:1;min-width:78px}
+  .sheet-actions{display:flex;gap:10px;margin-top:20px}
+  .sheet-actions .btn-primary{flex:1}
+  .form-err{color:var(--expense);font-weight:600;font-size:14px;min-height:20px;margin-top:4px}
+  .confirm-txt{color:var(--muted);font-size:15px;margin:0 0 6px}
+
+  .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 26px);transform:translate(-50%,16px);z-index:80;
+         background:#12211b;color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;font-size:14.5px;
+         opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center;box-shadow:var(--shadow)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-color-scheme: dark){ .toast{background:#e9f2ed;color:#12211b} }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="hello">
+      <small id="todayLine"></small>
+      <h1>আমার হিসাব</h1>
+    </div>
+    <button class="icon-btn" id="headerAdd" aria-label="নতুন লেনদেন যোগ করুন">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- ============ HOME ============ -->
+    <section class="view active" id="view-home">
+      <div class="balance-card">
+        <div class="month-nav">
+          <button id="mPrev" aria-label="আগের মাস">‹</button>
+          <span class="mname" id="mName"></span>
+          <button id="mNext" aria-label="পরের মাস">›</button>
+        </div>
+        <div class="lbl" style="margin-top:10px">মোট ব্যালেন্স (সব ওয়ালেট)</div>
+        <div class="amt" id="totalBalance">৳0</div>
+        <div class="bc-stats">
+          <div class="bc-stat"><small><span class="dot in"></span>আয়</small><b id="mIncome">৳0</b></div>
+          <div class="bc-stat"><small><span class="dot out"></span>ব্যয়</small><b id="mExpense">৳0</b></div>
+          <div class="bc-stat"><small><span class="dot save"></span>সঞ্চয়</small><b id="mSaving">৳0</b></div>
+        </div>
+      </div>
+
+      <div class="quick">
+        <button class="q-in" data-add="income">＋ আয় যোগ করুন</button>
+        <button class="q-tr" data-add="transfer">⇄ ওয়ালেট ট্রান্সফার</button>
+      </div>
+
+      <div class="sec-head"><h2>আমার ওয়ালেট</h2></div>
+      <div class="wallets" id="walletGrid"></div>
+      <p class="hint">ওয়ালেটে ট্যাপ করে শুরুর ব্যালেন্স (opening balance) সেট করা যাবে।</p>
+
+      <div class="sec-head">
+        <h2>সাম্প্রতিক লেনদেন</h2>
+        <button class="link" data-goto="tx">সব দেখুন ›</button>
+      </div>
+      <div id="recentWrap"></div>
+    </section>
+
+    <!-- ============ TRANSACTIONS ============ -->
+    <section class="view" id="view-tx">
+      <div class="searchbar">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="text" placeholder="নোট বা ক্যাটাগরি খুঁজুন…" aria-label="লেনদেন খুঁজুন">
+      </div>
+      <div class="chips" id="typeChips">
+        <button class="chip on" data-f="all">সব</button>
+        <button class="chip" data-f="income">আয়</button>
+        <button class="chip" data-f="expense">ব্যয়</button>
+        <button class="chip" data-f="transfer">ট্রান্সফার</button>
+      </div>
+      <div class="filter-row">
+        <select id="walletFilter" aria-label="ওয়ালেট অনুযায়ী ফিল্টার"></select>
+        <select id="monthFilter" aria-label="মাস অনুযায়ী ফিল্টার"></select>
+      </div>
+      <div id="txList"></div>
+    </section>
+
+    <!-- ============ BUDGET ============ -->
+    <section class="view" id="view-budget">
+      <div class="budget-summary" id="budgetSummary"></div>
+      <div class="sec-head"><h2>ক্যাটাগরি বাজেট</h2></div>
+      <div class="card" id="budgetList"></div>
+      <p class="hint">ক্যাটাগরিতে ট্যাপ করে এই মাসের বাজেট সেট বা বদলান। খরচ বাজেটের কাছাকাছি গেলে রং বদলে সতর্ক করবে।</p>
+    </section>
+
+    <!-- ============ REPORT ============ -->
+    <section class="view" id="view-report">
+      <div class="sec-head" style="margin-top:14px">
+        <h2 id="reportTitle">রিপোর্ট</h2>
+        <span>
+          <button class="link" id="rPrev" aria-label="আগের মাস">‹ আগের</button>
+          <button class="link" id="rNext" aria-label="পরের মাস">পরের ›</button>
+        </span>
+      </div>
+      <div class="stat-grid" id="reportStats"></div>
+
+      <div class="sec-head"><h2>গত ৬ মাসের আয়–ব্যয়</h2></div>
+      <div class="card">
+        <div class="chart" id="monthChart"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--income)"></span>আয়</span>
+          <span><span class="dot" style="background:var(--expense)"></span>ব্যয়</span>
+        </div>
+      </div>
+
+      <div class="sec-head"><h2>ক্যাটাগরি অনুযায়ী খরচ</h2></div>
+      <div class="card" id="catBreakdown"></div>
+
+      <div class="sec-head"><h2>ডেটা ব্যাকআপ</h2></div>
+      <div class="data-actions">
+        <button id="csvExport">CSV ডাউনলোড<small>সব লেনদেন এক্সেলে খুলুন</small></button>
+        <button id="csvImportBtn">CSV ইমপোর্ট<small>আগের ডেটা ফিরিয়ে আনুন</small></button>
+      </div>
+      <input type="file" id="csvFile" accept=".csv,text/csv" class="sr-only" aria-label="CSV ফাইল বেছে নিন">
+      <p class="hint">সব ডেটা এই ফোনেই সংরক্ষিত থাকে — ইন্টারনেট ছাড়াই অ্যাপ চলবে। ফোন বদলানোর আগে CSV ডাউনলোড করে রাখুন।</p>
+      <div class="danger-zone">
+        <button id="resetBtn">সব ডেটা মুছে ফেলুন</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom" aria-label="প্রধান মেনু">
+    <div class="inner">
+      <button class="nav-btn on" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+        হোম
+      </button>
+      <button class="nav-btn" data-view="tx">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        লেনদেন
+      </button>
+      <button class="fab" id="fabAdd" aria-label="নতুন লেনদেন যোগ করুন">+</button>
+      <button class="nav-btn" data-view="budget">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 3.5"/></svg>
+        বাজেট
+      </button>
+      <button class="nav-btn" data-view="report">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+        রিপোর্ট
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ============ ADD / EDIT SHEET ============ -->
+<div class="overlay" id="txOverlay" role="dialog" aria-modal="true" aria-labelledby="txSheetTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="txSheetTitle">নতুন লেনদেন</h2>
+    <div class="seg" id="typeSeg">
+      <button data-t="expense">ব্যয়</button>
+      <button data-t="income">আয়</button>
+      <button data-t="transfer">ট্রান্সফার</button>
+    </div>
+    <div class="amount-wrap">
+      <span class="cur">৳</span>
+      <input id="fAmount" type="text" inputmode="decimal" placeholder="0" aria-label="পরিমাণ (টাকা)">
+    </div>
+    <div class="field" id="catField">
+      <label>ক্যাটাগরি</label>
+      <div class="pick-grid" id="catGrid"></div>
+    </div>
+    <div class="field">
+      <label id="walletLabel">ওয়ালেট</label>
+      <div class="pick-row" id="walletPick"></div>
+    </div>
+    <div class="field" id="toWalletField" style="display:none">
+      <label>যে ওয়ালেটে যাবে</label>
+      <div class="pick-row" id="toWalletPick"></div>
+    </div>
+    <div class="field">
+      <label for="fDate">তারিখ</label>
+      <input id="fDate" type="date">
+    </div>
+    <div class="field">
+      <label for="fNote">নোট (ঐচ্ছিক)</label>
+      <input id="fNote" type="text" placeholder="যেমন: সাপ্তাহিক বাজার, অফিসের বেতন…">
+    </div>
+    <div class="form-err" id="formErr"></div>
+    <div class="sheet-actions">
+      <button class="btn-danger" id="deleteTxBtn" style="display:none">মুছুন</button>
+      <button class="btn-ghost" id="cancelTxBtn">বাতিল</button>
+      <button class="btn-primary" id="saveTxBtn">সংরক্ষণ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SIMPLE INPUT SHEET (budget / opening) ============ -->
+<div class="overlay" id="inputOverlay" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="inputTitle"></h2>
+    <p class="confirm-txt" id="inputDesc"></p>
+    <div class="amount-wrap">
+      <span class="cur">৳</span>
+      <input id="inputAmount" type="text" inputmode="decimal" placeholder="0" aria-label="পরিমাণ (টাকা)">
+    </div>
+    <div class="form-err" id="inputErr"></div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="inputCancel">বাতিল</button>
+      <button class="btn-primary" id="inputSave">সংরক্ষণ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONFIRM SHEET ============ -->
+<div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="confirmTitle"></h2>
+    <p class="confirm-txt" id="confirmDesc"></p>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="confirmCancel">না, থাক</button>
+      <button class="btn-danger" id="confirmYes" style="flex:1">হ্যাঁ, নিশ্চিত</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= constants ================= */
+var LS_KEY = "amar-hisab-v1";
+var WALLETS = [
+  {id:"cash",   name:"নগদ (Cash)", color:"#0a8a5f", letter:"ন"},
+  {id:"bank",   name:"ব্যাংক",       color:"#2563eb", letter:"ব্যা"},
+  {id:"bkash",  name:"বিকাশ",       color:"#e2136e", letter:"বি"},
+  {id:"nagad",  name:"নগদ (Nagad)", color:"#f6921e", letter:"ন"},
+  {id:"rocket", name:"রকেট",        color:"#8c3494", letter:"র"}
+];
+var EXPENSE_CATS = [
+  {name:"বাজার",          color:"#0a8a5f"},
+  {name:"খাবার",          color:"#e07b39"},
+  {name:"যাতায়াত",       color:"#2563eb"},
+  {name:"বাসা ভাড়া",     color:"#7c5cd6"},
+  {name:"বিল ও ইউটিলিটি", color:"#0891b2"},
+  {name:"চিকিৎসা",        color:"#d64545"},
+  {name:"শিক্ষা",         color:"#b45309"},
+  {name:"কেনাকাটা",       color:"#db2777"},
+  {name:"মোবাইল ও ইন্টারনেট", color:"#4f46e5"},
+  {name:"বিনোদন",         color:"#9333ea"},
+  {name:"পরিবার",         color:"#0d9488"},
+  {name:"অন্যান্য",        color:"#64748b"}
+];
+var INCOME_CATS = [
+  {name:"বেতন",       color:"#0a8a5f"},
+  {name:"ব্যবসা",     color:"#2563eb"},
+  {name:"ফ্রিল্যান্সিং", color:"#7c5cd6"},
+  {name:"উপহার",      color:"#db2777"},
+  {name:"অন্যান্য আয়", color:"#64748b"}
+];
+var BN_MONTHS = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+var BN_DAYS = ["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
+
+/* ================= state ================= */
+function defaultState(){
+  var opening = {}; WALLETS.forEach(function(w){ opening[w.id] = 0; });
+  return { v:1, opening:opening, budgets:{}, tx:[] };
+}
+var state = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return defaultState();
+    var s = JSON.parse(raw), d = defaultState();
+    if(!s || !Array.isArray(s.tx)) return d;
+    WALLETS.forEach(function(w){
+      d.opening[w.id] = (s.opening && Number.isFinite(s.opening[w.id])) ? Math.round(s.opening[w.id]) : 0;
+    });
+    d.budgets = (s.budgets && typeof s.budgets === "object") ? s.budgets : {};
+    d.tx = s.tx.filter(function(t){
+      return t && t.id && (t.type==="income"||t.type==="expense"||t.type==="transfer")
+        && Number.isFinite(t.amount) && t.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date||"");
+    });
+    return d;
+  }catch(e){ return defaultState(); }
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ toast("সংরক্ষণ করা যায়নি — ফোনের স্টোরেজ পূর্ণ হতে পারে"); }
+}
+
+/* ================= money (integer paisa = 100% accurate) ================= */
+function parseTaka(str){
+  if(str == null) return null;
+  var s = String(str).replace(/[,\s৳]/g,"").replace(/[০-৯]/g,function(c){ return "০১২৩৪৫৬৭৮৯".indexOf(c); });
+  if(!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  var parts = s.split(".");
+  var taka = parseInt(parts[0],10);
+  var paisa = parts[1] ? parseInt((parts[1]+"0").slice(0,2),10) : 0;
+  return taka*100 + paisa;
+}
+function fmt(paisa){
+  var neg = paisa < 0, abs = Math.abs(Math.round(paisa));
+  var taka = Math.floor(abs/100), p = abs % 100;
+  var str = taka.toLocaleString("en-IN"); /* lakh-style grouping: 1,00,000 */
+  if(p) str += "." + (p < 10 ? "0" : "") + p;
+  return (neg ? "−৳" : "৳") + str;
+}
+function paisaToInput(paisa){
+  var taka = Math.floor(paisa/100), p = paisa % 100;
+  return p ? taka + "." + (p < 10 ? "0" : "") + p : String(taka);
+}
+
+/* ================= date helpers ================= */
+function pad(n){ return (n<10?"0":"")+n; }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function monthKey(y,m){ return y+"-"+pad(m+1); }
+var now = new Date();
+var viewMonth = { y: now.getFullYear(), m: now.getMonth() };
+function shiftMonth(delta){
+  var d = new Date(viewMonth.y, viewMonth.m + delta, 1);
+  viewMonth = { y:d.getFullYear(), m:d.getMonth() };
+}
+function monthLabel(y,m){ return BN_MONTHS[m] + " " + y; }
+function prettyDate(ds){
+  var p = ds.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+  return (+p[2]) + " " + BN_MONTHS[+p[1]-1] + " " + p[0] + ", " + BN_DAYS[d.getDay()];
+}
+
+/* ================= accounting ================= */
+function walletBalance(id){
+  var bal = state.opening[id] || 0;
+  for(var i=0;i<state.tx.length;i++){
+    var t = state.tx[i];
+    if(t.type==="income"  && t.wallet===id) bal += t.amount;
+    if(t.type==="expense" && t.wallet===id) bal -= t.amount;
+    if(t.type==="transfer"){
+      if(t.wallet===id)   bal -= t.amount;
+      if(t.toWallet===id) bal += t.amount;
+    }
+  }
+  return bal;
+}
+function totalBalance(){
+  return WALLETS.reduce(function(s,w){ return s + walletBalance(w.id); }, 0);
+}
+function monthTotals(y,m){
+  var key = monthKey(y,m), inc=0, exp=0;
+  state.tx.forEach(function(t){
+    if(t.date.slice(0,7) !== key) return;
+    if(t.type==="income") inc += t.amount;
+    if(t.type==="expense") exp += t.amount;
+  });
+  return { income:inc, expense:exp, saving:inc-exp };
+}
+function catSpent(catName, y, m){
+  var key = monthKey(y,m), s=0;
+  state.tx.forEach(function(t){
+    if(t.type==="expense" && t.category===catName && t.date.slice(0,7)===key) s += t.amount;
+  });
+  return s;
+}
+function walletById(id){ for(var i=0;i<WALLETS.length;i++) if(WALLETS[i].id===id) return WALLETS[i]; return WALLETS[0]; }
+function catColor(name, type){
+  var list = type==="income" ? INCOME_CATS : EXPENSE_CATS;
+  for(var i=0;i<list.length;i++) if(list[i].name===name) return list[i].color;
+  return "#64748b";
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function sortedTx(){
+  return state.tx.slice().sort(function(a,b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt||0) - (a.createdAt||0);
+  });
+}
+
+/* ================= toast ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+
+/* ================= rendering ================= */
+function txRowHTML(t){
+  var title, sub, amtCls, sign, color, letter;
+  var w = walletById(t.wallet);
+  if(t.type==="transfer"){
+    var tw = walletById(t.toWallet);
+    title = t.note || "ওয়ালেট ট্রান্সফার";
+    sub = w.name + " → " + tw.name + " · " + prettyDate(t.date).split(",")[0];
+    amtCls = "tr"; sign = ""; color = "#7c5cd6"; letter = "⇄";
+  }else{
+    title = t.note || t.category;
+    sub = t.category + " · " + w.name + " · " + prettyDate(t.date).split(",")[0];
+    amtCls = t.type==="income" ? "in" : "out";
+    sign = t.type==="income" ? "+" : "−";
+    color = catColor(t.category, t.type);
+    letter = (t.category||"?").charAt(0);
+  }
+  return '<button class="tx" data-edit="'+t.id+'" aria-label="লেনদেন সম্পাদনা করুন: '+esc(title)+'">'
+    + '<span class="tic" style="background:'+color+'22;color:'+color+'">'+esc(letter)+'</span>'
+    + '<span class="tmid"><span class="ttitle">'+esc(title)+'</span><br><span class="tsub">'+esc(sub)+'</span></span>'
+    + '<span class="tamt '+amtCls+'">'+sign+fmt(t.amount)+'</span></button>';
+}
+function emptyHTML(title, msg, btnLabel){
+  return '<div class="card"><div class="empty">'
+    + '<div class="eic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2Z"/>'
+    + '<circle cx="16.5" cy="14" r="1.3" fill="currentColor"/></svg></div>'
+    + '<h3>'+esc(title)+'</h3><p>'+esc(msg)+'</p>'
+    + (btnLabel ? '<button class="btn-primary" data-add="expense">'+esc(btnLabel)+'</button>' : '')
+    + '</div></div>';
+}
+
+function renderHome(){
+  document.getElementById("mName").textContent = monthLabel(viewMonth.y, viewMonth.m);
+  document.getElementById("totalBalance").textContent = fmt(totalBalance());
+  var t = monthTotals(viewMonth.y, viewMonth.m);
+  document.getElementById("mIncome").textContent = fmt(t.income);
+  document.getElementById("mExpense").textContent = fmt(t.expense);
+  document.getElementById("mSaving").textContent = fmt(t.saving);
+
+  document.getElementById("walletGrid").innerHTML = WALLETS.map(function(w){
+    var bal = walletBalance(w.id);
+    return '<button class="wallet" data-wallet="'+w.id+'" aria-label="'+esc(w.name)+' ওয়ালেট, ব্যালেন্স '+fmt(bal)+'">'
+      + '<span class="wic" style="background:'+w.color+'">'+esc(w.letter)+'</span>'
+      + '<span class="wname">'+esc(w.name)+'</span>'
+      + '<span class="wamt'+(bal<0?" neg":"")+'">'+fmt(bal)+'</span></button>';
+  }).join("");
+
+  var recent = sortedTx().slice(0,6);
+  document.getElementById("recentWrap").innerHTML = recent.length
+    ? '<div class="card">' + recent.map(txRowHTML).join("") + '</div>'
+    : emptyHTML("এখনো কোনো লেনদেন নেই",
+        "প্রথম আয় বা খরচ যোগ করুন — হিসাব সঙ্গে সঙ্গে আপডেট হয়ে যাবে।",
+        "＋ প্রথম লেনদেন যোগ করুন");
+}
+
+/* ----- transactions view ----- */
+var txFilter = { type:"all", wallet:"all", month:"all", q:"" };
+function renderTxFilters(){
+  var wf = document.getElementById("walletFilter");
+  wf.innerHTML = '<option value="all">সব ওয়ালেট</option>' + WALLETS.map(function(w){
+    return '<option value="'+w.id+'">'+esc(w.name)+'</option>';
+  }).join("");
+  wf.value = txFilter.wallet;
+
+  var months = {};
+  state.tx.forEach(function(t){ months[t.date.slice(0,7)] = true; });
+  var keys = Object.keys(months).sort().reverse();
+  var mf = document.getElementById("monthFilter");
+  mf.innerHTML = '<option value="all">সব মাস</option>' + keys.map(function(k){
+    var p = k.split("-");
+    return '<option value="'+k+'">'+monthLabel(+p[0], +p[1]-1)+'</option>';
+  }).join("");
+  mf.value = (txFilter.month==="all" || months[txFilter.month]) ? txFilter.month : "all";
+  txFilter.month = mf.value;
+}
+function renderTxList(){
+  var q = txFilter.q.trim().toLowerCase();
+  var list = sortedTx().filter(function(t){
+    if(txFilter.type!=="all" && t.type!==txFilter.type) return false;
+    if(txFilter.wallet!=="all" && t.wallet!==txFilter.wallet && t.toWallet!==txFilter.wallet) return false;
+    if(txFilter.month!=="all" && t.date.slice(0,7)!==txFilter.month) return false;
+    if(q){
+      var hay = ((t.note||"")+" "+(t.category||"")+" "+walletById(t.wallet).name).toLowerCase();
+      if(hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  var wrap = document.getElementById("txList");
+  if(!list.length){
+    wrap.innerHTML = state.tx.length
+      ? emptyHTML("কিছু পাওয়া যায়নি","খোঁজ বা ফিল্টার বদলে আবার চেষ্টা করুন।",null)
+      : emptyHTML("এখনো কোনো লেনদেন নেই","প্রথম আয় বা খরচ যোগ করুন।","＋ লেনদেন যোগ করুন");
+    return;
+  }
+  var html = "", curDay = null, dayNet = 0, buf = [];
+  function flush(){
+    if(curDay === null) return;
+    html += '<div class="day-head"><b>'+prettyDate(curDay)+'</b><span>'
+      + (dayNet>=0?"+":"−") + fmt(Math.abs(dayNet)).slice(0) + '</span></div>'
+      + '<div class="card">' + buf.join("") + '</div>';
+  }
+  list.forEach(function(t){
+    if(t.date !== curDay){ flush(); curDay = t.date; dayNet = 0; buf = []; }
+    if(t.type==="income") dayNet += t.amount;
+    if(t.type==="expense") dayNet -= t.amount;
+    buf.push(txRowHTML(t));
+  });
+  flush();
+  wrap.innerHTML = html;
+}
+
+/* ----- budget view ----- */
+function renderBudget(){
+  var y = viewMonth.y, m = viewMonth.m;
+  var totalBudget = 0, totalSpent = 0;
+  EXPENSE_CATS.forEach(function(c){
+    var b = state.budgets[c.name] || 0;
+    if(b > 0){ totalBudget += b; totalSpent += catSpent(c.name, y, m); }
+  });
+  var pct = totalBudget ? Math.min(100, Math.round(totalSpent/totalBudget*100)) : 0;
+  var barCls = pct >= 100 ? "over" : (pct >= 80 ? "warn" : "");
+  var summary = document.getElementById("budgetSummary");
+  if(totalBudget > 0){
+    var left = totalBudget - totalSpent;
+    summary.innerHTML =
+      '<div class="row"><div><small style="color:var(--muted)">'+monthLabel(y,m)+' — মোট বাজেট</small>'
+      + '<div class="big">'+fmt(totalBudget)+'</div></div>'
+      + '<div style="text-align:right"><small style="color:var(--muted)">খরচ হয়েছে</small>'
+      + '<div class="big" style="color:'+(left<0?"var(--expense)":"var(--ink)")+'">'+fmt(totalSpent)+'</div></div></div>'
+      + '<div class="bar"><i class="'+barCls+'" style="width:'+pct+'%"></i></div>'
+      + '<p class="hint" style="margin-top:10px">'
+      + (left >= 0 ? "আরও <b>"+fmt(left)+"</b> খরচ করা যাবে ("+pct+"% ব্যবহৃত)"
+                   : "বাজেট <b class='over-txt'>"+fmt(-left)+"</b> ছাড়িয়ে গেছে")
+      + '</p>';
+  }else{
+    summary.innerHTML = '<div class="row"><div><small style="color:var(--muted)">'+monthLabel(y,m)+'</small>'
+      + '<div class="big">বাজেট সেট করা হয়নি</div></div></div>'
+      + '<p class="hint" style="margin-top:8px">নিচের যেকোনো ক্যাটাগরিতে ট্যাপ করে মাসিক বাজেট ঠিক করুন — যেমন বাজারের জন্য ৳১০,০০০।</p>';
+  }
+
+  document.getElementById("budgetList").innerHTML = EXPENSE_CATS.map(function(c){
+    var spent = catSpent(c.name, y, m);
+    var budget = state.budgets[c.name] || 0;
+    var right, sub, bar = "";
+    if(budget > 0){
+      var p = Math.min(100, Math.round(spent/budget*100));
+      var cls = spent > budget ? "over" : (p >= 80 ? "warn" : "");
+      sub = fmt(spent) + " / " + fmt(budget) + " · " + p + "%";
+      right = spent > budget
+        ? '<span class="over-txt">'+fmt(spent-budget)+'</span><small>বেশি খরচ</small>'
+        : fmt(budget-spent) + '<small>বাকি আছে</small>';
+      bar = '<div class="bar"><i class="'+cls+'" style="width:'+p+'%"></i></div>';
+    }else{
+      sub = spent ? "এ মাসে খরচ " + fmt(spent) : "এ মাসে খরচ নেই";
+      right = 'বাজেট সেট করুন<small>ট্যাপ করুন</small>';
+    }
+    return '<button class="budget-item" data-budget="'+esc(c.name)+'" aria-label="'+esc(c.name)+' বাজেট সেট করুন">'
+      + '<span class="brow"><span class="tic" style="background:'+c.color+'22;color:'+c.color+'">'+esc(c.name.charAt(0))+'</span>'
+      + '<span class="bmid"><span class="bname">'+esc(c.name)+'</span><br><span class="bsub">'+sub+'</span></span>'
+      + '<span class="bamt">'+right+'</span></span>' + bar + '</button>';
+  }).join("");
+}
+
+/* ----- report view ----- */
+function renderReport(){
+  var y = viewMonth.y, m = viewMonth.m;
+  document.getElementById("reportTitle").textContent = monthLabel(y,m) + " রিপোর্ট";
+  var t = monthTotals(y,m);
+  var rate = t.income > 0 ? Math.round(t.saving/t.income*100) : 0;
+  var daysInMonth = new Date(y, m+1, 0).getDate();
+  var isCur = (y===now.getFullYear() && m===now.getMonth());
+  var elapsed = isCur ? now.getDate() : daysInMonth;
+  var dailyAvg = elapsed ? Math.round(t.expense/elapsed) : 0;
+  var txCount = state.tx.filter(function(x){ return x.date.slice(0,7)===monthKey(y,m); }).length;
+
+  document.getElementById("reportStats").innerHTML =
+      stat("মোট আয়", fmt(t.income), "var(--income)")
+    + stat("মোট ব্যয়", fmt(t.expense), "var(--expense)")
+    + stat("সঞ্চয়", fmt(t.saving), t.saving>=0 ? "var(--brand)" : "var(--expense)")
+    + stat("সঞ্চয়ের হার", t.income>0 ? rate+"%" : "—", "var(--ink)")
+    + stat("দৈনিক গড় খরচ", fmt(dailyAvg), "var(--ink)")
+    + stat("লেনদেন সংখ্যা", String(txCount)+"টি", "var(--ink)");
+  function stat(label, val, color){
+    return '<div class="stat"><small>'+label+'</small><b style="color:'+color+'">'+val+'</b></div>';
+  }
+
+  /* 6-month chart ending at viewMonth */
+  var cols = [], max = 1;
+  for(var i=5;i>=0;i--){
+    var d = new Date(y, m-i, 1);
+    var mt = monthTotals(d.getFullYear(), d.getMonth());
+    cols.push({ label: BN_MONTHS[d.getMonth()].slice(0,4), inc:mt.income, exp:mt.expense });
+    max = Math.max(max, mt.income, mt.expense);
+  }
+  document.getElementById("monthChart").innerHTML = cols.map(function(c){
+    var hi = Math.max(3, Math.round(c.inc/max*104));
+    var ho = Math.max(3, Math.round(c.exp/max*104));
+    return '<div class="col"><div class="bars">'
+      + '<i class="bi" style="height:'+hi+'px" title="আয় '+fmt(c.inc)+'"></i>'
+      + '<i class="bo" style="height:'+ho+'px" title="ব্যয় '+fmt(c.exp)+'"></i></div>'
+      + '<span class="clab">'+esc(c.label)+'</span></div>';
+  }).join("");
+
+  /* category breakdown */
+  var rows = EXPENSE_CATS.map(function(c){
+    return { name:c.name, color:c.color, spent:catSpent(c.name,y,m) };
+  }).filter(function(r){ return r.spent > 0; })
+    .sort(function(a,b){ return b.spent - a.spent; });
+  var wrap = document.getElementById("catBreakdown");
+  if(!rows.length){
+    wrap.innerHTML = '<div class="empty" style="padding:26px 16px"><h3>এই মাসে খরচ নেই</h3>'
+      + '<p>খরচ যোগ করলেই ক্যাটাগরি অনুযায়ী হিসাব এখানে দেখা যাবে।</p></div>';
+  }else{
+    wrap.innerHTML = rows.map(function(r){
+      var p = t.expense ? Math.round(r.spent/t.expense*100) : 0;
+      return '<div class="cat-row"><span class="tic" style="background:'+r.color+'22;color:'+r.color+'">'
+        + esc(r.name.charAt(0))+'</span><span class="cmid">'
+        + '<span class="cname"><span>'+esc(r.name)+' <small style="color:var(--muted)">'+p+'%</small></span>'
+        + '<span>'+fmt(r.spent)+'</span></span>'
+        + '<span class="bar" style="display:block"><i style="width:'+p+'%;background:'+r.color+'"></i></span>'
+        + '</span></div>';
+    }).join("");
+  }
+}
+
+function renderAll(){
+  renderHome(); renderTxFilters(); renderTxList(); renderBudget(); renderReport();
+}
+
+/* ================= navigation ================= */
+var currentView = "home";
+function goto(view){
+  currentView = view;
+  document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("active", v.id==="view-"+view); });
+  document.querySelectorAll(".nav-btn").forEach(function(b){ b.classList.toggle("on", b.dataset.view===view); });
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".nav-btn").forEach(function(b){
+  b.addEventListener("click", function(){ goto(b.dataset.view); });
+});
+
+/* month nav */
+function onMonthShift(delta){ shiftMonth(delta); renderHome(); renderBudget(); renderReport(); }
+document.getElementById("mPrev").addEventListener("click", function(){ onMonthShift(-1); });
+document.getElementById("mNext").addEventListener("click", function(){ onMonthShift(1); });
+document.getElementById("rPrev").addEventListener("click", function(){ onMonthShift(-1); });
+document.getElementById("rNext").addEventListener("click", function(){ onMonthShift(1); });
+
+/* filters */
+document.getElementById("searchInput").addEventListener("input", function(e){
+  txFilter.q = e.target.value; renderTxList();
+});
+document.getElementById("typeChips").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-f]"); if(!btn) return;
+  txFilter.type = btn.dataset.f;
+  document.querySelectorAll("#typeChips .chip").forEach(function(c){ c.classList.toggle("on", c===btn); });
+  renderTxList();
+});
+document.getElementById("walletFilter").addEventListener("change", function(e){
+  txFilter.wallet = e.target.value; renderTxList();
+});
+document.getElementById("monthFilter").addEventListener("change", function(e){
+  txFilter.month = e.target.value; renderTxList();
+});
+
+/* ================= add / edit sheet ================= */
+var form = { id:null, type:"expense", category:null, wallet:"cash", toWallet:"bkash" };
+var txOverlay = document.getElementById("txOverlay");
+
+function renderFormPicks(){
+  document.querySelectorAll("#typeSeg button").forEach(function(b){
+    b.className = b.dataset.t===form.type ? "on-"+form.type : "";
+  });
+  var isTransfer = form.type==="transfer";
+  document.getElementById("catField").style.display = isTransfer ? "none" : "";
+  document.getElementById("toWalletField").style.display = isTransfer ? "" : "none";
+  document.getElementById("walletLabel").textContent = isTransfer ? "যে ওয়ালেট থেকে যাবে" : "ওয়ালেট";
+
+  var cats = form.type==="income" ? INCOME_CATS : EXPENSE_CATS;
+  if(!isTransfer && cats.every(function(c){ return c.name!==form.category; })) form.category = cats[0].name;
+  document.getElementById("catGrid").innerHTML = cats.map(function(c){
+    return '<button type="button" class="pick'+(form.category===c.name?" on":"")+'" data-cat="'+esc(c.name)+'">'
+      + '<span class="pic" style="background:'+c.color+'22;color:'+c.color+'">'+esc(c.name.charAt(0))+'</span>'
+      + esc(c.name)+'</button>';
+  }).join("");
+
+  function walletPicks(selected, attr){
+    return WALLETS.map(function(w){
+      return '<button type="button" class="pick'+(selected===w.id?" on":"")+'" '+attr+'="'+w.id+'">'
+        + '<span class="pic" style="background:'+w.color+';color:#fff">'+esc(w.letter)+'</span>'
+        + esc(w.name)+'</button>';
+    }).join("");
+  }
+  document.getElementById("walletPick").innerHTML = walletPicks(form.wallet, "data-w");
+  document.getElementById("toWalletPick").innerHTML = walletPicks(form.toWallet, "data-tw");
+}
+function openTxSheet(type, existing){
+  form.id = existing ? existing.id : null;
+  form.type = existing ? existing.type : (type || "expense");
+  form.category = existing ? existing.category : null;
+  form.wallet = existing ? existing.wallet : "cash";
+  form.toWallet = existing && existing.toWallet ? existing.toWallet : "bkash";
+  document.getElementById("txSheetTitle").textContent = existing ? "লেনদেন সম্পাদনা" : "নতুন লেনদেন";
+  document.getElementById("fAmount").value = existing ? paisaToInput(existing.amount) : "";
+  document.getElementById("fDate").value = existing ? existing.date : todayStr();
+  document.getElementById("fNote").value = existing ? (existing.note||"") : "";
+  document.getElementById("formErr").textContent = "";
+  document.getElementById("deleteTxBtn").style.display = existing ? "" : "none";
+  renderFormPicks();
+  txOverlay.classList.add("open");
+  setTimeout(function(){ document.getElementById("fAmount").focus(); }, 120);
+}
+function closeTxSheet(){ txOverlay.classList.remove("open"); }
+
+document.getElementById("typeSeg").addEventListener("click", function(e){
+  var b = e.target.closest("[data-t]"); if(!b) return;
+  form.type = b.dataset.t; form.category = null; renderFormPicks();
+});
+document.getElementById("catGrid").addEventListener("click", function(e){
+  var b = e.target.closest("[data-cat]"); if(!b) return;
+  form.category = b.dataset.cat; renderFormPicks();
+});
+document.getElementById("walletPick").addEventListener("click", function(e){
+  var b = e.target.closest("[data-w]"); if(!b) return;
+  form.wallet = b.dataset.w; renderFormPicks();
+});
+document.getElementById("toWalletPick").addEventListener("click", function(e){
+  var b = e.target.closest("[data-tw]"); if(!b) return;
+  form.toWallet = b.dataset.tw; renderFormPicks();
+});
+document.getElementById("cancelTxBtn").addEventListener("click", closeTxSheet);
+txOverlay.addEventListener("click", function(e){ if(e.target===txOverlay) closeTxSheet(); });
+
+document.getElementById("saveTxBtn").addEventListener("click", function(){
+  var err = document.getElementById("formErr");
+  var amount = parseTaka(document.getElementById("fAmount").value);
+  var date = document.getElementById("fDate").value;
+  var note = document.getElementById("fNote").value.trim();
+  if(amount === null || amount <= 0){ err.textContent = "সঠিক পরিমাণ লিখুন (যেমন ৫০০ বা 250.50)।"; return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ err.textContent = "তারিখ বেছে নিন।"; return; }
+  if(form.type==="transfer" && form.wallet===form.toWallet){
+    err.textContent = "একই ওয়ালেটে ট্রান্সফার করা যাবে না — দুটি আলাদা ওয়ালেট বেছে নিন।"; return;
+  }
+  var rec = {
+    id: form.id || ("t" + Date.now().toString(36) + Math.random().toString(36).slice(2,7)),
+    type: form.type,
+    amount: amount,
+    category: form.type==="transfer" ? "" : form.category,
+    wallet: form.wallet,
+    toWallet: form.type==="transfer" ? form.toWallet : "",
+    date: date,
+    note: note,
+    createdAt: Date.now()
+  };
+  if(form.id){
+    var idx = state.tx.findIndex(function(t){ return t.id===form.id; });
+    if(idx >= 0){ rec.createdAt = state.tx[idx].createdAt || rec.createdAt; state.tx[idx] = rec; }
+  }else{
+    state.tx.push(rec);
+  }
+  save(); closeTxSheet(); renderAll();
+  toast(form.id ? "লেনদেন আপডেট হয়েছে ✓" : "লেনদেন যোগ হয়েছে ✓");
+});
+document.getElementById("deleteTxBtn").addEventListener("click", function(){
+  var id = form.id; if(!id) return;
+  closeTxSheet();
+  askConfirm("লেনদেনটি মুছে ফেলবেন?", "মুছে ফেললে এই লেনদেন আর ফিরে পাওয়া যাবে না। ব্যালেন্স সঙ্গে সঙ্গে ঠিক হয়ে যাবে।", function(){
+    state.tx = state.tx.filter(function(t){ return t.id!==id; });
+    save(); renderAll(); toast("লেনদেন মুছে ফেলা হয়েছে");
+  });
+});
+
+/* global click delegation: add buttons, edit rows, wallets, budgets, goto */
+document.addEventListener("click", function(e){
+  var add = e.target.closest("[data-add]");
+  if(add){ openTxSheet(add.dataset.add); return; }
+  var go = e.target.closest("[data-goto]");
+  if(go){ goto(go.dataset.goto); return; }
+  var edit = e.target.closest("[data-edit]");
+  if(edit){
+    var t = state.tx.find(function(x){ return x.id===edit.dataset.edit; });
+    if(t) openTxSheet(null, t);
+    return;
+  }
+  var wal = e.target.closest("[data-wallet]");
+  if(wal){ openOpeningSheet(wal.dataset.wallet); return; }
+  var bud = e.target.closest("[data-budget]");
+  if(bud){ openBudgetSheet(bud.dataset.budget); return; }
+});
+document.getElementById("fabAdd").addEventListener("click", function(){ openTxSheet("expense"); });
+document.getElementById("headerAdd").addEventListener("click", function(){ openTxSheet("expense"); });
+
+/* ================= simple input sheet (budget / opening) ================= */
+var inputOverlay = document.getElementById("inputOverlay");
+var inputCallback = null;
+function openInputSheet(title, desc, currentPaisa, cb){
+  document.getElementById("inputTitle").textContent = title;
+  document.getElementById("inputDesc").textContent = desc;
+  document.getElementById("inputAmount").value = currentPaisa ? paisaToInput(currentPaisa) : "";
+  document.getElementById("inputErr").textContent = "";
+  inputCallback = cb;
+  inputOverlay.classList.add("open");
+  setTimeout(function(){ document.getElementById("inputAmount").focus(); }, 120);
+}
+function closeInputSheet(){ inputOverlay.classList.remove("open"); inputCallback = null; }
+document.getElementById("inputCancel").addEventListener("click", closeInputSheet);
+inputOverlay.addEventListener("click", function(e){ if(e.target===inputOverlay) closeInputSheet(); });
+document.getElementById("inputSave").addEventListener("click", function(){
+  var raw = document.getElementById("inputAmount").value.trim();
+  var amount = raw === "" ? 0 : parseTaka(raw);
+  if(amount === null || amount < 0){
+    document.getElementById("inputErr").textContent = "সঠিক পরিমাণ লিখুন, অথবা খালি রেখে ০ করুন।";
+    return;
+  }
+  var cb = inputCallback;
+  closeInputSheet();
+  if(cb) cb(amount);
+});
+function openBudgetSheet(catName){
+  openInputSheet(catName + " — মাসিক বাজেট",
+    "প্রতি মাসে এই ক্যাটাগরিতে সর্বোচ্চ কত খরচ করতে চান? খালি রেখে সংরক্ষণ করলে বাজেট উঠে যাবে।",
+    state.budgets[catName] || 0,
+    function(amount){
+      if(amount > 0) state.budgets[catName] = amount; else delete state.budgets[catName];
+      save(); renderBudget();
+      toast(amount > 0 ? catName + " বাজেট সেট হয়েছে ✓" : catName + " বাজেট তুলে নেওয়া হয়েছে");
+    });
+}
+function openOpeningSheet(walletId){
+  var w = walletById(walletId);
+  openInputSheet(w.name + " — শুরুর ব্যালেন্স",
+    "অ্যাপ ব্যবহার শুরুর আগে এই ওয়ালেটে কত টাকা ছিল? বর্তমান ব্যালেন্স: " + fmt(walletBalance(walletId)) + "।",
+    state.opening[walletId] || 0,
+    function(amount){
+      state.opening[walletId] = amount;
+      save(); renderAll();
+      toast(w.name + " শুরুর ব্যালেন্স সেট হয়েছে ✓");
+    });
+}
+
+/* ================= confirm sheet ================= */
+var confirmOverlay = document.getElementById("confirmOverlay");
+var confirmCallback = null;
+function askConfirm(title, desc, cb){
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmDesc").textContent = desc;
+  confirmCallback = cb;
+  confirmOverlay.classList.add("open");
+}
+document.getElementById("confirmCancel").addEventListener("click", function(){
+  confirmOverlay.classList.remove("open"); confirmCallback = null;
+});
+confirmOverlay.addEventListener("click", function(e){
+  if(e.target===confirmOverlay){ confirmOverlay.classList.remove("open"); confirmCallback = null; }
+});
+document.getElementById("confirmYes").addEventListener("click", function(){
+  confirmOverlay.classList.remove("open");
+  var cb = confirmCallback; confirmCallback = null;
+  if(cb) cb();
+});
+
+/* ================= CSV export / import ================= */
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+document.getElementById("csvExport").addEventListener("click", function(){
+  if(!state.tx.length){ toast("ডাউনলোড করার মতো কোনো লেনদেন নেই"); return; }
+  var lines = ["date,type,category,wallet,to_wallet,amount_taka,note"];
+  sortedTx().slice().reverse().forEach(function(t){
+    lines.push([t.date, t.type, t.category||"", t.wallet, t.toWallet||"",
+                paisaToInput(t.amount), t.note||""].map(csvCell).join(","));
+  });
+  var blob = new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "amar-hisab-" + todayStr() + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("CSV ডাউনলোড হয়েছে ✓");
+});
+
+function parseCSV(text){
+  var rows = [], row = [], cell = "", inQ = false;
+  text = text.replace(/^\uFEFF/, "");
+  for(var i=0;i<text.length;i++){
+    var c = text[i];
+    if(inQ){
+      if(c === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else inQ = false; }
+      else cell += c;
+    }else if(c === '"'){ inQ = true; }
+    else if(c === ","){ row.push(cell); cell = ""; }
+    else if(c === "\n" || c === "\r"){
+      if(c === "\r" && text[i+1] === "\n") i++;
+      row.push(cell); cell = "";
+      if(row.length > 1 || row[0].trim() !== "") rows.push(row);
+      row = [];
+    }else cell += c;
+  }
+  row.push(cell);
+  if(row.length > 1 || row[0].trim() !== "") rows.push(row);
+  return rows;
+}
+var WALLET_ALIASES = {
+  cash:"cash", "নগদ":"cash", "নগদ (cash)":"cash",
+  bank:"bank", "ব্যাংক":"bank",
+  bkash:"bkash", "বিকাশ":"bkash",
+  nagad:"nagad", "নগদ (nagad)":"nagad",
+  rocket:"rocket", "রকেট":"rocket"
+};
+var TYPE_ALIASES = {
+  income:"income", "আয়":"income", expense:"expense", "ব্যয়":"expense", "খরচ":"expense",
+  transfer:"transfer", "ট্রান্সফার":"transfer"
+};
+document.getElementById("csvImportBtn").addEventListener("click", function(){
+  document.getElementById("csvFile").click();
+});
+document.getElementById("csvFile").addEventListener("change", function(e){
+  var file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var rows = parseCSV(String(reader.result));
+      if(rows.length < 2){ toast("CSV ফাইলে কোনো ডেটা পাওয়া যায়নি"); return; }
+      var head = rows[0].map(function(h){ return h.trim().toLowerCase(); });
+      function col(names){ for(var i=0;i<names.length;i++){ var j=head.indexOf(names[i]); if(j>=0) return j; } return -1; }
+      var ci = {
+        date: col(["date","তারিখ"]), type: col(["type","ধরন"]),
+        category: col(["category","ক্যাটাগরি"]), wallet: col(["wallet","ওয়ালেট"]),
+        toWallet: col(["to_wallet","to wallet","গন্তব্য ওয়ালেট"]),
+        amount: col(["amount_taka","amount","পরিমাণ"]), note: col(["note","নোট"])
+      };
+      if(ci.date<0 || ci.type<0 || ci.amount<0){
+        toast("CSV-এর কলাম মেলেনি — date, type, amount কলাম থাকতে হবে"); return;
+      }
+      var added = 0, skipped = 0, stamp = Date.now();
+      for(var r=1;r<rows.length;r++){
+        var row = rows[r];
+        var date = (row[ci.date]||"").trim();
+        var type = TYPE_ALIASES[(row[ci.type]||"").trim().toLowerCase()];
+        var amount = parseTaka((row[ci.amount]||"").trim());
+        var wallet = ci.wallet>=0 ? WALLET_ALIASES[(row[ci.wallet]||"").trim().toLowerCase()] : "cash";
+        var toWallet = ci.toWallet>=0 ? WALLET_ALIASES[(row[ci.toWallet]||"").trim().toLowerCase()] : "";
+        var category = ci.category>=0 ? (row[ci.category]||"").trim() : "";
+        var note = ci.note>=0 ? (row[ci.note]||"").trim() : "";
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !type || !amount || amount<=0 || !wallet
+           || (type==="transfer" && (!toWallet || toWallet===wallet))){
+          skipped++; continue;
+        }
+        if(type!=="transfer" && !category) category = type==="income" ? "অন্যান্য আয়" : "অন্যান্য";
+        state.tx.push({
+          id:"t"+(stamp++).toString(36)+Math.random().toString(36).slice(2,7),
+          type:type, amount:amount, category:type==="transfer"?"":category,
+          wallet:wallet, toWallet:type==="transfer"?toWallet:"",
+          date:date, note:note, createdAt:stamp
+        });
+        added++;
+      }
+      save(); renderAll();
+      toast(added + "টি লেনদেন ইমপোর্ট হয়েছে" + (skipped ? ", " + skipped + "টি বাদ গেছে" : "") + " ✓");
+    }catch(err){
+      toast("CSV পড়া যায়নি — ফাইলটি ঠিক আছে কিনা দেখুন");
+    }
+  };
+  reader.readAsText(file);
+});
+
+/* ================= reset ================= */
+document.getElementById("resetBtn").addEventListener("click", function(){
+  askConfirm("সব ডেটা মুছে ফেলবেন?",
+    "সব লেনদেন, বাজেট ও শুরুর ব্যালেন্স স্থায়ীভাবে মুছে যাবে। আগে CSV ডাউনলোড করে রাখা ভালো।",
+    function(){
+      state = defaultState();
+      save(); renderAll(); goto("home");
+      toast("সব ডেটা মুছে ফেলা হয়েছে");
+    });
+});
+
+/* ================= init ================= */
+document.getElementById("todayLine").textContent = prettyDate(todayStr());
+renderAll();
+</script>
+</body>
+</html>
